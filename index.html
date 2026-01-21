@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>早教识字神器</title>
+    <!-- 引入 HanziWriter 用于笔顺动画 -->
+    <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            color: white;
+        }
+
+        .progress {
+            font-size: 16px;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+        }
+
+        .title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+
+        .pinyin {
+            text-align: center;
+            font-size: 32px;
+            color: #e74c3c;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .character-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+        }
+
+        #character-target {
+            width: 200px;
+            height: 200px;
+            border: 3px solid #eee;
+            border-radius: 16px;
+            cursor: pointer;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .section {
+            margin: 25px 0;
+        }
+
+        .section-title {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::before {
+            content: "";
+            width: 4px;
+            height: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+
+        .words {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .word-tag {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .word-tag:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(240, 147, 251, 0.4);
+        }
+
+        .sentence {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-radius: 12px;
+            font-size: 18px;
+            line-height: 1.8;
+            color: #333;
+            border-left: 4px solid #667eea;
+        }
+
+        .sentence .highlight {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 500px;
+            margin-top: 20px;
+        }
+
+        .nav-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            background: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .page-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.4);
+            transition: all 0.3s;
+        }
+
+        .dot.active {
+            background: white;
+            width: 30px;
+            border-radius: 5px;
+        }
+
+        /* 触摸滑动支持 */
+        .main-card {
+            touch-action: pan-y;
+        }
+
+        /* 响应式 */
+        @media (max-width: 400px) {
+            .pinyin {
+                font-size: 28px;
+            }
+            #character-target {
+                width: 160px;
+                height: 160px;
+            }
+            .btn {
+                padding: 10px 18px;
+                font-size: 14px;
+            }
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+        }
+
+        .loading::after {
+            content: "加载中...";
+            color: #999;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span class="title">早教识字</span>
+        <span class="progress" id="progress">1 / 20</span>
+    </div>
+
+    <div class="main-card" id="mainCard">
+        <div class="pinyin" id="pinyin">dà</div>
+
+        <div class="character-container">
+            <div id="character-target"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" onclick="playSound()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+                </svg>
+                朗读
+            </button>
+            <button class="btn btn-secondary" onclick="animateStroke()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                </svg>
+                笔顺
+            </button>
+        </div>
+
+        <div class="section">
+            <div class="section-title">常用词组</div>
+            <div class="words" id="words"></div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">例句</div>
+            <div class="sentence" id="sentence"></div>
+        </div>
+    </div>
+
+    <div class="navigation">
+        <button class="nav-btn" id="prevBtn" onclick="prevChar()">←</button>
+        <div class="page-dots" id="pageDots"></div>
+        <button class="nav-btn" id="nextBtn" onclick="nextChar()">→</button>
+    </div>
+
+    <script>
+        // 汉字数据库 - 100个常用汉字
+        const hanziData = [
+            // 基础象形字 (1-20)
+            { char: "大", pinyin: "dà", words: ["大人", "大家", "大小", "大学", "大门"], sentence: "我长<em>大</em>了要当科学家。" },
+            { char: "小", pinyin: "xiǎo", words: ["小鸟", "小狗", "大小", "小朋友", "小心"], sentence: "<em>小</em>朋友们在公园里玩耍。" },
+            { char: "人", pinyin: "rén", words: ["人们", "大人", "人民", "工人", "好人"], sentence: "每个<em>人</em>都要爱护环境。" },
+            { char: "口", pinyin: "kǒu", words: ["人口", "门口", "口水", "开口", "出口"], sentence: "请在门<em>口</em>排队等候。" },
+            { char: "手", pinyin: "shǒu", words: ["小手", "手机", "左手", "右手", "洗手"], sentence: "饭前要洗<em>手</em>。" },
+            { char: "日", pinyin: "rì", words: ["日出", "日落", "生日", "日记", "日子"], sentence: "今天是妈妈的生<em>日</em>。" },
+            { char: "月", pinyin: "yuè", words: ["月亮", "月光", "一月", "月饼", "岁月"], sentence: "<em>月</em>亮弯弯像小船。" },
+            { char: "水", pinyin: "shuǐ", words: ["喝水", "水果", "河水", "水杯", "雨水"], sentence: "多喝<em>水</em>对身体好。" },
+            { char: "火", pinyin: "huǒ", words: ["火车", "火山", "大火", "灭火", "火苗"], sentence: "<em>火</em>车开得很快。" },
+            { char: "山", pinyin: "shān", words: ["高山", "山上", "山水", "火山", "爬山"], sentence: "我们去<em>山</em>上看日出。" },
+            { char: "木", pinyin: "mù", words: ["树木", "木头", "木马", "木门", "木屋"], sentence: "森林里有很多树<em>木</em>。" },
+            { char: "天", pinyin: "tiān", words: ["天空", "今天", "明天", "天气", "每天"], sentence: "<em>天</em>空中飘着白云。" },
+            { char: "上", pinyin: "shàng", words: ["上学", "上面", "早上", "上课", "上山"], sentence: "我每天早<em>上</em>七点起床。" },
+            { char: "下", pinyin: "xià", words: ["下雨", "下面", "下午", "下课", "下山"], sentence: "<em>下</em>雨了，记得带伞。" },
+            { char: "土", pinyin: "tǔ", words: ["泥土", "土地", "土豆", "尘土", "国土"], sentence: "农民伯伯在<em>土</em>地上种菜。" },
+            { char: "中", pinyin: "zhōng", words: ["中国", "中间", "中午", "心中", "空中"], sentence: "我爱<em>中</em>国。" },
+            { char: "田", pinyin: "tián", words: ["田地", "稻田", "田野", "水田", "农田"], sentence: "<em>田</em>野里长满了庄稼。" },
+            { char: "目", pinyin: "mù", words: ["目光", "眼目", "目标", "节目", "题目"], sentence: "妈妈的<em>目</em>光很温柔。" },
+            { char: "耳", pinyin: "ěr", words: ["耳朵", "耳机", "木耳", "耳环", "悦耳"], sentence: "小兔子的<em>耳</em>朵长长的。" },
+            { char: "足", pinyin: "zú", words: ["足球", "手足", "足够", "满足", "足迹"], sentence: "我喜欢踢<em>足</em>球。" },
+
+            // 数字与方位 (21-35)
+            { char: "一", pinyin: "yī", words: ["一个", "一起", "一样", "第一", "一定"], sentence: "我们<em>一</em>起去公园玩吧。" },
+            { char: "二", pinyin: "èr", words: ["二月", "第二", "二手", "二楼", "二十"], sentence: "我住在<em>二</em>楼。" },
+            { char: "三", pinyin: "sān", words: ["三个", "三月", "第三", "三角", "三明治"], sentence: "我有<em>三</em>个好朋友。" },
+            { char: "四", pinyin: "sì", words: ["四个", "四月", "四季", "四方", "四周"], sentence: "一年有<em>四</em>个季节。" },
+            { char: "五", pinyin: "wǔ", words: ["五个", "五月", "五星", "五颜六色", "五官"], sentence: "我的手有<em>五</em>个手指。" },
+            { char: "六", pinyin: "liù", words: ["六个", "六月", "六一", "六年级", "六边形"], sentence: "<em>六</em>一儿童节真快乐。" },
+            { char: "七", pinyin: "qī", words: ["七个", "七月", "七彩", "七夕", "七星"], sentence: "彩虹有<em>七</em>种颜色。" },
+            { char: "八", pinyin: "bā", words: ["八个", "八月", "八方", "八仙", "八卦"], sentence: "章鱼有<em>八</em>条腿。" },
+            { char: "九", pinyin: "jiǔ", words: ["九个", "九月", "九九", "九州", "九天"], sentence: "<em>九</em>月开学了。" },
+            { char: "十", pinyin: "shí", words: ["十个", "十月", "十分", "十全十美", "十字"], sentence: "我今年<em>十</em>岁了。" },
+            { char: "左", pinyin: "zuǒ", words: ["左边", "左手", "左右", "左转", "左面"], sentence: "请向<em>左</em>转。" },
+            { char: "右", pinyin: "yòu", words: ["右边", "右手", "左右", "右转", "右面"], sentence: "学校在<em>右</em>边。" },
+            { char: "前", pinyin: "qián", words: ["前面", "以前", "前进", "前门", "向前"], sentence: "<em>前</em>面有一座桥。" },
+            { char: "后", pinyin: "hòu", words: ["后面", "以后", "后来", "后门", "最后"], sentence: "我<em>后</em>面是小明。" },
+            { char: "里", pinyin: "lǐ", words: ["里面", "家里", "心里", "这里", "那里"], sentence: "书包<em>里</em>有课本。" },
+
+            // 自然与动物 (36-55)
+            { char: "云", pinyin: "yún", words: ["白云", "云朵", "乌云", "云彩", "云海"], sentence: "天上飘着白<em>云</em>。" },
+            { char: "雨", pinyin: "yǔ", words: ["下雨", "雨水", "雨伞", "雨衣", "大雨"], sentence: "今天下<em>雨</em>了。" },
+            { char: "风", pinyin: "fēng", words: ["大风", "风车", "风筝", "台风", "春风"], sentence: "<em>风</em>筝在天上飞。" },
+            { char: "雪", pinyin: "xuě", words: ["下雪", "雪花", "雪人", "雪白", "雪山"], sentence: "冬天会下<em>雪</em>。" },
+            { char: "花", pinyin: "huā", words: ["花朵", "鲜花", "花园", "开花", "花草"], sentence: "春天<em>花</em>儿开了。" },
+            { char: "草", pinyin: "cǎo", words: ["小草", "草地", "花草", "草原", "青草"], sentence: "<em>草</em>地上有蝴蝶。" },
+            { char: "树", pinyin: "shù", words: ["大树", "树木", "树叶", "树林", "果树"], sentence: "<em>树</em>上有小鸟。" },
+            { char: "石", pinyin: "shí", words: ["石头", "石子", "宝石", "石桥", "石山"], sentence: "河边有很多<em>石</em>头。" },
+            { char: "鸟", pinyin: "niǎo", words: ["小鸟", "鸟儿", "飞鸟", "鸟巢", "鸟叫"], sentence: "<em>鸟</em>儿在唱歌。" },
+            { char: "鱼", pinyin: "yú", words: ["小鱼", "金鱼", "鱼儿", "钓鱼", "鱼塘"], sentence: "<em>鱼</em>儿在水里游。" },
+            { char: "虫", pinyin: "chóng", words: ["小虫", "虫子", "昆虫", "毛虫", "害虫"], sentence: "树叶上有<em>虫</em>子。" },
+            { char: "马", pinyin: "mǎ", words: ["小马", "马儿", "骑马", "马路", "马车"], sentence: "<em>马</em>儿跑得快。" },
+            { char: "牛", pinyin: "niú", words: ["小牛", "牛奶", "水牛", "牛肉", "牛角"], sentence: "<em>牛</em>在吃草。" },
+            { char: "羊", pinyin: "yáng", words: ["小羊", "山羊", "绵羊", "羊毛", "羊肉"], sentence: "<em>羊</em>儿在山坡上。" },
+            { char: "狗", pinyin: "gǒu", words: ["小狗", "狗狗", "热狗", "狗叫", "看门狗"], sentence: "我家有一只小<em>狗</em>。" },
+            { char: "猫", pinyin: "māo", words: ["小猫", "猫咪", "花猫", "猫叫", "熊猫"], sentence: "<em>猫</em>咪在睡觉。" },
+            { char: "兔", pinyin: "tù", words: ["小兔", "兔子", "白兔", "兔毛", "玉兔"], sentence: "<em>兔</em>子爱吃萝卜。" },
+            { char: "龙", pinyin: "lóng", words: ["龙舟", "恐龙", "龙虾", "龙卷风", "龙年"], sentence: "我喜欢看<em>龙</em>舟比赛。" },
+            { char: "星", pinyin: "xīng", words: ["星星", "明星", "星空", "星期", "五星"], sentence: "天上有很多<em>星</em>星。" },
+            { char: "河", pinyin: "hé", words: ["小河", "河水", "河边", "河流", "银河"], sentence: "<em>河</em>水清清的。" },
+
+            // 人物与身体 (56-70)
+            { char: "爸", pinyin: "bà", words: ["爸爸", "爸妈", "老爸", "爸比", "干爸"], sentence: "<em>爸</em>爸去上班了。" },
+            { char: "妈", pinyin: "mā", words: ["妈妈", "爸妈", "姑妈", "姨妈", "大妈"], sentence: "<em>妈</em>妈做的饭真好吃。" },
+            { char: "爷", pinyin: "yé", words: ["爷爷", "老爷", "大爷", "爷们", "少爷"], sentence: "<em>爷</em>爷给我讲故事。" },
+            { char: "奶", pinyin: "nǎi", words: ["奶奶", "牛奶", "奶茶", "奶油", "奶粉"], sentence: "<em>奶</em>奶很疼爱我。" },
+            { char: "哥", pinyin: "gē", words: ["哥哥", "大哥", "帅哥", "哥们", "表哥"], sentence: "<em>哥</em>哥教我写字。" },
+            { char: "姐", pinyin: "jiě", words: ["姐姐", "大姐", "小姐", "表姐", "空姐"], sentence: "<em>姐</em>姐在读大学。" },
+            { char: "弟", pinyin: "dì", words: ["弟弟", "兄弟", "表弟", "小弟", "徒弟"], sentence: "<em>弟</em>弟很调皮。" },
+            { char: "妹", pinyin: "mèi", words: ["妹妹", "姐妹", "表妹", "小妹", "美眉"], sentence: "<em>妹</em>妹很可爱。" },
+            { char: "头", pinyin: "tóu", words: ["头发", "点头", "头上", "木头", "石头"], sentence: "我的<em>头</em>发是黑色的。" },
+            { char: "眼", pinyin: "yǎn", words: ["眼睛", "眼泪", "眼镜", "眼光", "眼前"], sentence: "我有一双大<em>眼</em>睛。" },
+            { char: "鼻", pinyin: "bí", words: ["鼻子", "鼻孔", "鼻涕", "鼻梁", "鼻尖"], sentence: "<em>鼻</em>子用来闻气味。" },
+            { char: "嘴", pinyin: "zuǐ", words: ["嘴巴", "嘴唇", "张嘴", "闭嘴", "多嘴"], sentence: "<em>嘴</em>巴用来说话。" },
+            { char: "牙", pinyin: "yá", words: ["牙齿", "刷牙", "牙膏", "门牙", "牙医"], sentence: "每天要刷<em>牙</em>。" },
+            { char: "心", pinyin: "xīn", words: ["心里", "开心", "小心", "爱心", "心情"], sentence: "我今天很开<em>心</em>。" },
+            { char: "肚", pinyin: "dù", words: ["肚子", "肚皮", "肚脐", "肚量", "小肚子"], sentence: "我<em>肚</em>子饿了。" },
+
+            // 日常生活 (71-85)
+            { char: "家", pinyin: "jiā", words: ["家人", "回家", "家里", "大家", "国家"], sentence: "我爱我的<em>家</em>。" },
+            { char: "门", pinyin: "mén", words: ["大门", "门口", "开门", "关门", "门铃"], sentence: "请帮我开<em>门</em>。" },
+            { char: "窗", pinyin: "chuāng", words: ["窗户", "窗台", "窗帘", "车窗", "窗外"], sentence: "打开<em>窗</em>户透透气。" },
+            { char: "床", pinyin: "chuáng", words: ["床上", "起床", "床单", "床头", "睡床"], sentence: "我的<em>床</em>很舒服。" },
+            { char: "桌", pinyin: "zhuō", words: ["桌子", "书桌", "桌面", "餐桌", "课桌"], sentence: "书放在<em>桌</em>子上。" },
+            { char: "椅", pinyin: "yǐ", words: ["椅子", "桌椅", "轮椅", "躺椅", "摇椅"], sentence: "请坐在<em>椅</em>子上。" },
+            { char: "书", pinyin: "shū", words: ["书本", "看书", "书包", "图书", "读书"], sentence: "我喜欢看<em>书</em>。" },
+            { char: "笔", pinyin: "bǐ", words: ["铅笔", "毛笔", "笔记", "钢笔", "彩笔"], sentence: "用<em>笔</em>写字。" },
+            { char: "纸", pinyin: "zhǐ", words: ["白纸", "纸张", "报纸", "纸巾", "折纸"], sentence: "在<em>纸</em>上画画。" },
+            { char: "衣", pinyin: "yī", words: ["衣服", "上衣", "毛衣", "雨衣", "衣柜"], sentence: "妈妈给我买新<em>衣</em>服。" },
+            { char: "帽", pinyin: "mào", words: ["帽子", "草帽", "礼帽", "安全帽", "鸭舌帽"], sentence: "戴上<em>帽</em>子出门。" },
+            { char: "鞋", pinyin: "xié", words: ["鞋子", "皮鞋", "球鞋", "拖鞋", "布鞋"], sentence: "穿好<em>鞋</em>子去上学。" },
+            { char: "饭", pinyin: "fàn", words: ["吃饭", "米饭", "早饭", "午饭", "晚饭"], sentence: "该吃<em>饭</em>了。" },
+            { char: "菜", pinyin: "cài", words: ["蔬菜", "青菜", "白菜", "菜园", "点菜"], sentence: "多吃<em>菜</em>身体好。" },
+            { char: "果", pinyin: "guǒ", words: ["水果", "苹果", "果汁", "果园", "结果"], sentence: "我爱吃<em>果</em>。" },
+
+            // 动作与状态 (86-100)
+            { char: "看", pinyin: "kàn", words: ["看见", "看书", "看电视", "好看", "看望"], sentence: "我在<em>看</em>书。" },
+            { char: "听", pinyin: "tīng", words: ["听见", "听话", "听歌", "好听", "听说"], sentence: "<em>听</em>妈妈的话。" },
+            { char: "说", pinyin: "shuō", words: ["说话", "说明", "听说", "小说", "说笑"], sentence: "请<em>说</em>普通话。" },
+            { char: "读", pinyin: "dú", words: ["读书", "朗读", "阅读", "读音", "读者"], sentence: "大声<em>读</em>课文。" },
+            { char: "写", pinyin: "xiě", words: ["写字", "书写", "写作", "写信", "抄写"], sentence: "认真<em>写</em>作业。" },
+            { char: "画", pinyin: "huà", words: ["画画", "图画", "画家", "画笔", "动画"], sentence: "我喜欢<em>画</em>画。" },
+            { char: "走", pinyin: "zǒu", words: ["走路", "走开", "行走", "走动", "走廊"], sentence: "我们<em>走</em>路去学校。" },
+            { char: "跑", pinyin: "pǎo", words: ["跑步", "奔跑", "跑道", "跑车", "赛跑"], sentence: "我每天<em>跑</em>步。" },
+            { char: "跳", pinyin: "tiào", words: ["跳舞", "跳绳", "跳高", "跳远", "心跳"], sentence: "小兔子会<em>跳</em>。" },
+            { char: "吃", pinyin: "chī", words: ["吃饭", "吃菜", "好吃", "吃苦", "小吃"], sentence: "我在<em>吃</em>苹果。" },
+            { char: "喝", pinyin: "hē", words: ["喝水", "喝茶", "喝奶", "喝酒", "喝彩"], sentence: "多<em>喝</em>水。" },
+            { char: "睡", pinyin: "shuì", words: ["睡觉", "睡眠", "午睡", "睡衣", "睡着"], sentence: "该<em>睡</em>觉了。" },
+            { char: "玩", pinyin: "wán", words: ["玩耍", "玩具", "好玩", "玩笑", "玩游戏"], sentence: "我们一起<em>玩</em>吧。" },
+            { char: "笑", pinyin: "xiào", words: ["笑声", "微笑", "大笑", "笑话", "笑容"], sentence: "她<em>笑</em>得很开心。" },
+            { char: "哭", pinyin: "kū", words: ["哭泣", "哭声", "大哭", "哭笑", "哭鼻子"], sentence: "不要<em>哭</em>了。" }
+        ];
+
+        let currentIndex = 0;
+        let writer = null;
+
+        // 初始化
+        function init() {
+            loadCharacter(currentIndex);
+            updateNavigation();
+            createDots();
+
+            // 添加触摸滑动支持
+            let startX = 0;
+            const card = document.getElementById('mainCard');
+
+            card.addEventListener('touchstart', (e) => {
+                startX = e.touches[0].clientX;
+            });
+
+            card.addEventListener('touchend', (e) => {
+                const endX = e.changedTouches[0].clientX;
+                const diff = startX - endX;
+
+                if (Math.abs(diff) > 50) {
+                    if (diff > 0) {
+                        nextChar();
+                    } else {
+                        prevChar();
+                    }
+                }
+            });
+
+            // 键盘支持
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft') prevChar();
+                if (e.key === 'ArrowRight') nextChar();
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    playSound();
+                }
+            });
+        }
+
+        // 加载汉字
+        function loadCharacter(index) {
+            const data = hanziData[index];
+
+            // 更新拼音
+            document.getElementById('pinyin').textContent = data.pinyin;
+
+            // 更新进度
+            document.getElementById('progress').textContent = `${index + 1} / ${hanziData.length}`;
+
+            // 更新词组
+            const wordsContainer = document.getElementById('words');
+            wordsContainer.innerHTML = data.words.map(word =>
+                `<span class="word-tag" onclick="speakText('${word}')">${word}</span>`
+            ).join('');
+
+            // 更新例句
+            document.getElementById('sentence').innerHTML = data.sentence.replace(/<em>/g, '<span class="highlight">').replace(/<\/em>/g, '</span>');
+
+            // 初始化汉字书写器
+            const target = document.getElementById('character-target');
+            target.innerHTML = '';
+
+            writer = HanziWriter.create('character-target', data.char, {
+                width: 200,
+                height: 200,
+                padding: 10,
+                strokeColor: '#333',
+                radicalColor: '#667eea',
+                showOutline: true,
+                strokeAnimationSpeed: 1,
+                delayBetweenStrokes: 300,
+                drawingWidth: 20
+            });
+
+            // 保存学习进度
+            localStorage.setItem('lastIndex', index);
+        }
+
+        // 播放发音
+        function playSound() {
+            const data = hanziData[currentIndex];
+            speakText(data.char);
+        }
+
+        // 文字转语音
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                // 取消之前的语音
+                speechSynthesis.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 0.8;
+                utterance.pitch = 1.1;
+                speechSynthesis.speak(utterance);
+            } else {
+                alert('您的浏览器不支持语音功能');
+            }
+        }
+
+        // 播放笔顺动画
+        function animateStroke() {
+            if (writer) {
+                writer.animateCharacter();
+            }
+        }
+
+        // 上一个
+        function prevChar() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                loadCharacter(currentIndex);
+                updateNavigation();
+                updateDots();
+            }
+        }
+
+        // 下一个
+        function nextChar() {
+            if (currentIndex < hanziData.length - 1) {
+                currentIndex++;
+                loadCharacter(currentIndex);
+                updateNavigation();
+                updateDots();
+            }
+        }
+
+        // 更新导航按钮状态
+        function updateNavigation() {
+            document.getElementById('prevBtn').disabled = currentIndex === 0;
+            document.getElementById('nextBtn').disabled = currentIndex === hanziData.length - 1;
+        }
+
+        // 创建分页点
+        function createDots() {
+            const dotsContainer = document.getElementById('pageDots');
+            const maxDots = Math.min(5, hanziData.length);
+            dotsContainer.innerHTML = '';
+
+            for (let i = 0; i < maxDots; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot' + (i === 0 ? ' active' : '');
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        // 更新分页点
+        function updateDots() {
+            const dots = document.querySelectorAll('.dot');
+            const maxDots = dots.length;
+            const activeIndex = Math.floor((currentIndex / hanziData.length) * maxDots);
+
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('active', i === Math.min(activeIndex, maxDots - 1));
+            });
+        }
+
+        // 恢复上次学习进度
+        function restoreProgress() {
+            const lastIndex = localStorage.getItem('lastIndex');
+            if (lastIndex !== null) {
+                currentIndex = parseInt(lastIndex);
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            restoreProgress();
+            init();
+        });
+    </script>
+</body>
+</html>
